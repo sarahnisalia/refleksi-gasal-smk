@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Refleksi Akhir Semester Gasal & Analisis Capaian Profil Pelajar</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS (XLSX) CDN untuk Ekspor File Excel .xlsx Asli -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Styling Skala Linear 1-5 */
+        input[type="radio"]:checked + .scale-card {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+            color: #1e40af;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.18);
+            transform: translateY(-1px);
+        }
+        /* Styling Checkbox */
+        input[type="checkbox"]:checked + .check-label {
+            color: #1e40af;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ========================================================= -->
+    <!-- NAVBAR UTAMA                                              -->
+    <!-- ========================================================= -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-md shrink-0">
+                    <i class="fa-solid fa-graduation-cap text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 text-sm sm:text-base lg:text-lg leading-tight">Refleksi Akhir Semester Gasal</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Sistem Analisis Capaian Profil Pelajar</p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-3">
+                <!-- Status Koneksi Database -->
+                <div id="connectionStatus" class="flex items-center space-x-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span class="hidden xs:inline">Menghubungkan...</span>
+                </div>
+
+                <!-- Info User Aktif & Tombol Keluar -->
+                <div id="userHeaderInfo" class="hidden items-center space-x-3">
+                    <div class="text-right hidden md:block">
+                        <p id="headerUserName" class="text-sm font-semibold text-slate-800 leading-none"></p>
+                        <p id="headerUserRole" class="text-xs text-slate-500 mt-1"></p>
+                    </div>
+                    <button onclick="logoutUser()" class="px-3 py-2 text-xs sm:text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl border border-rose-200 transition flex items-center space-x-1.5">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Keluar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- KONTEN UTAMA                                              -->
+    <!-- ========================================================= -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ===================================================== -->
+        <!-- 1. PORTAL MASUK UTAMA (SISWA & GURU/ADMIN)            -->
+        <!-- ===================================================== -->
+        <section id="loginSection" class="max-w-lg mx-auto mt-2 sm:mt-6 fade-in">
+            <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-blue-600 to-indigo-700 px-6 py-6 text-white text-center">
+                    <h2 class="text-xl sm:text-2xl font-bold">Portal Sistem Refleksi</h2>
+                    <p class="text-blue-100 text-xs sm:text-sm mt-1">Pilih peran masuk sebagai Siswa atau Guru (Admin)</p>
+                </div>
+
+                <!-- Tab Switcher Peran -->
+                <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50 p-1.5 gap-1.5">
+                    <button id="tabBtnSiswa" type="button" onclick="switchLoginTab('siswa')" class="py-2.5 px-4 rounded-xl text-sm font-semibold bg-white text-blue-600 shadow-sm border border-slate-200 transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-user-graduate"></i>
+                        <span>Siswa</span>
+                    </button>
+                    <button id="tabBtnGuru" type="button" onclick="switchLoginTab('guru')" class="py-2.5 px-4 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-chalkboard-user"></i>
+                        <span>Guru (Admin)</span>
+                    </button>
+                </div>
+
+                <!-- Form Login Siswa -->
+                <form id="formLoginSiswa" onsubmit="handleSiswaLogin(event)" class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Lengkap Siswa <span class="text-rose-500">*</span></label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-user"></i>
+                            </span>
+                            <input type="text" id="loginSiswaNama" required placeholder="Muhammad Arizal" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition text-sm">
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">Gunakan nama lengkap sesuai daftar hadir kelas.</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Kelas <span class="text-rose-500">*</span></label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-school"></i>
+                            </span>
+                            <select id="loginSiswaKelas" required class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition text-sm bg-white">
+                                <option value="">-- Pilih Kelas --</option>
+                                <option value="X TJKT 1">X TJKT 1</option>
+                                <option value="X TJKT 2">X TJKT 2</option>
+                                <option value="X TJKT 3">X TJKT 3</option>
+                                <option value="X TJKT 4">X TJKT 4</option>
+                                <option value="X TJKT 5">X TJKT 5</option>
+                                <option value="X MPLB 1">X MPLB 1</option>
+                                <option value="X MPLB 2">X MPLB 2</option>
+                                <option value="X MPLB 3">X MPLB 3</option>
+                                <option value="X AKL">X AKL</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2 mt-2">
+                        <span>Masuk ke Formulir Refleksi</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </form>
+
+                <!-- Form Login Guru (Admin) -->
+                <form id="formLoginGuru" onsubmit="handleGuruLogin(event)" class="p-6 space-y-4 hidden">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Username Admin <span class="text-rose-500">*</span></label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-user-shield"></i>
+                            </span>
+                            <input type="text" id="loginGuruUsername" required placeholder="Masukkan username admin" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Password Admin <span class="text-rose-500">*</span></label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                            <input type="password" id="loginGuruPassword" required placeholder="Masukkan password admin" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition text-sm">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2 mt-2">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>Masuk Dashboard Guru</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- 2. DASHBOARD SISWA (FORMULIR & ANTI-DUPLIKASI)        -->
+        <!-- ===================================================== -->
+        <section id="siswaSection" class="hidden max-w-4xl mx-auto space-y-6 fade-in">
+            
+            <!-- KARTU STATUS TERKIRIM (MUNCUL JIKA SUDAH MENGIRIM / ANTI-DUPLIKASI) -->
+            <div id="alreadySubmittedCard" class="hidden bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-6 sm:p-8 shadow-lg fade-in">
+                <div class="flex flex-col sm:flex-row items-start gap-5">
+                    <div class="w-16 h-16 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-3xl shrink-0 shadow-md">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <div class="space-y-3 flex-grow">
+                        <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-200/80 text-emerald-900 text-xs font-bold uppercase tracking-wide">
+                            <i class="fa-solid fa-lock"></i>
+                            <span>Status Pengiriman: Terkunci Permanen</span>
+                        </div>
+                        <h2 id="submittedHeadline" class="text-xl sm:text-2xl font-extrabold text-emerald-950 leading-snug">
+                            ✅ REFLEKSI BERHASIL DIKIRIM!
+                        </h2>
+                        <p id="submittedWarningText" class="text-sm sm:text-base text-emerald-900 leading-relaxed font-medium bg-white/90 p-4 rounded-xl border border-emerald-300 shadow-sm">
+                            <!-- Diisi otomatis via JS -->
+                        </p>
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-emerald-800">
+                            <span><i class="fa-regular fa-clock mr-1"></i> Waktu Tercatat: <strong id="submittedTimeLabel">-</strong></span>
+                            <button type="button" onclick="logoutUser()" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl transition">
+                                Selesai & Keluar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FORMULIR REFLEKSI SISWA (TERSEMBUNYI JIKA SUDAH TERKIRIM) -->
+            <form id="formRefleksiSiswa" onsubmit="handleConfirmModalOpen(event)" class="space-y-6">
+                
+                <!-- Header & Deskripsi Form -->
+                <div class="bg-white rounded-2xl border-t-8 border-t-blue-600 border border-slate-200 p-6 sm:p-8 shadow-sm">
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+                        Refleksi Akhir Semester Gasal: Pembelajaran, Kedisiplinan, dan Keagamaan
+                    </h2>
+                    <p class="text-sm sm:text-base text-slate-600 mt-3 leading-relaxed">
+                        Formulir ini bertujuan untuk membantu kamu merefleksikan perjalanan belajar, sikap disiplin, dan pembiasaan ibadah selama Semester Gasal. Tidak ada jawaban benar atau salah—isilah dengan jujur sesuai pengalamanmu sendiri sebagai bahan evaluasi dan pengembangan diri di semester berikutnya.
+                    </p>
+                    <div class="mt-4 pt-4 border-t border-slate-100 flex items-center text-xs text-rose-600 font-medium">
+                        <i class="fa-solid fa-asterisk mr-1.5 text-[10px]"></i>
+                        <span>Semua pertanyaan (Nomor 1 sampai 15) wajib diisi sebelum menekan tombol kirim.</span>
+                    </div>
+                </div>
+
+                <!-- ================================================= -->
+                <!-- BAGIAN 1: IDENTITAS SISWA                         -->
+                <!-- ================================================= -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-slate-50 border-b border-slate-200 px-6 py-4">
+                        <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Bagian 1</span>
+                        <h3 class="font-bold text-slate-900 text-lg">Identitas Siswa</h3>
+                    </div>
+
+                    <div class="p-6 space-y-5">
+                        <!-- Pertanyaan 1 -->
+                        <div>
+                            <label for="q1_nama" class="block text-sm sm:text-base font-semibold text-slate-800 mb-2">
+                                1. Nama Lengkap <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" id="q1_nama" required placeholder="Muhammad Arizal" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm">
+                        </div>
+
+                        <!-- Pertanyaan 2 -->
+                        <div>
+                            <label for="q2_kelas" class="block text-sm sm:text-base font-semibold text-slate-800 mb-2">
+                                2. Kelas <span class="text-rose-500">*</span>
+                            </label>
+                            <select id="q2_kelas" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm bg-white">
+                                <option value="">-- Pilih Kelas --</option>
+                                <option value="X TJKT 1">X TJKT 1</option>
+                                <option value="X TJKT 2">X TJKT 2</option>
+                                <option value="X TJKT 3">X TJKT 3</option>
+                                <option value="X TJKT 4">X TJKT 4</option>
+                                <option value="X TJKT 5">X TJKT 5</option>
+                                <option value="X MPLB 1">X MPLB 1</option>
+                                <option value="X MPLB 2">X MPLB 2</option>
+                                <option value="X MPLB 3">X MPLB 3</option>
+                                <option value="X AKL">X AKL</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================================================= -->
+                <!-- BAGIAN 2: REFLEKSI PEMBELAJARAN                   -->
+                <!-- ================================================= -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-indigo-50/70 border-b border-indigo-100 px-6 py-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Bagian 2</span>
+                                <h3 class="font-bold text-slate-900 text-lg">Refleksi Pembelajaran</h3>
+                            </div>
+                            <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-white text-indigo-700 border border-indigo-200">
+                                Pemetaan: Penalaran Kritis, Kemandirian, Kreativitas
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="p-6 space-y-6 divide-y divide-slate-100">
+                        <!-- Pertanyaan 3: Skala 1-5 -->
+                        <div>
+                            <label class="block text-sm sm:text-base font-semibold text-slate-800 mb-1">
+                                3. Seberapa puas kamu dengan usaha dan proses belajarmu selama Semester Gasal ini? <span class="text-rose-500">*</span>
+                            </label>
+                            <p class="text-xs text-slate-500 mb-3">1 = Sangat kurang puas (masih sering menunda/pasif) &bull; 5 = Sangat puas (konsisten berusaha maksimal)</p>
+                            <div class="grid grid-cols-5 gap-2 sm:gap-3" id="q3_scale_container">
+                                <!-- Dirender via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Pertanyaan 4: Paragraf -->
+                        <div class="pt-6">
+                            <label for="q4_tantangan_mapel" class="block text-sm sm:text-base font-semibold text-slate-800 mb-2">
+                                4. Mata pelajaran atau materi apa yang paling menantang bagimu di semester ini, dan mengapa materi tersebut terasa sulit? <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea id="q4_tantangan_mapel" rows="3" required placeholder="Tuliskan jawaban lengkapmu di sini..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"></textarea>
+                        </div>
+
+                        <!-- Pertanyaan 5: Checkboxes + Lainnya -->
+                        <div class="pt-6">
+                            <label class="block text-sm sm:text-base font-semibold text-slate-800 mb-1">
+                                5. Langkah konkret apa yang sudah kamu lakukan untuk mengatasi kesulitan belajar tersebut? <span class="text-rose-500">*</span>
+                            </label>
+                            <p class="text-xs text-slate-500 mb-3">Bisa memilih lebih dari 1 pilihan.</p>
+                            <div id="q5_checkboxes" class="space-y-2.5">
+                                <!-- Dirender via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Pertanyaan 6: Paragraf -->
+                        <div class="pt-6">
+                            <label for="q6_pengalaman_mandiri" class="block text-sm sm:text-base font-semibold text-slate-800 mb-2">
+                                6. Ceritakan satu pengalaman nyata saat kamu berhasil memahami materi sulit atau menyelesaikan tugas secara mandiri. Apa strategi terbaik yang berhasil kamu terapkan? <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea id="q6_pengalaman_mandiri" rows="3" required placeholder="Ceritakan pengalaman dan strategimu..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"></textarea>
+                        </div>
+
+                        <!-- Pertanyaan 7: Paragraf -->
+                        <div class="pt-6">
+                            <label for="q7_manfaat_materi" class="block text-sm sm:text-base font-semibold text-slate-800 mb-2">
+                                7. Menurutmu, bagaimana salah satu materi yang dipelajari di semester ini bermanfaat atau berkaitan dengan kehidupan sehari-hari? <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea id="q7_manfaat_materi" rows="3" required placeholder="Jelaskan kaitan materi dengan kehidupan sehari-hari..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================================================= -->
+                <!-- BAGIAN 3: REFLEKSI KEDISIPLINAN                   -->
+                <!-- ================================================= -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-amber-50/70 border-b border-amber-100 px-6 py-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Bagian 3</span>
+                                <h3 class="font-bold text-slate-900 text-lg">Refleksi Kedisiplinan</h3>
+                            </div>
+                            <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-white text-amber-800 border border-amber-200">
+                                Pemetaan: Kemandirian, Kewargaan, Kesehatan
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="p-6 space-y-6 divide-y divide-slate-100">
+                        <!-- Pertanyaan 8: Skala 1-5 -->
+                        <div>
+                            <label class="block text-sm sm:text-base font-semibold text-slate-800 mb-1">
+                                8. Bagaimana penilaianmu terhadap tingkat kedisiplinan dirimu selama Semester Gasal (ketepatan hadir, mengumpulkan tugas tepat waktu, dan menaati tata tertib)? <span class="text-rose-500">*</span>
+                            </label>
+                            <p class="text-xs text-slate-500 mb-3">1 = Masih sering melanggar/terlambat &bull; 5 = Sangat disiplin dan konsisten</p>
+                            <div class="grid grid-cols-5 gap-2 sm:gap-3" id="q8_scale_container">
+                                <!-- Dirender via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Pertanyaan 9: Checkboxes + Lainnya -->
+                        <div class="pt-6">
+                            <label class="block text-sm sm:text-base font-semibold text-slate-800 mb-1">
+                                9. Apa tantangan terbesar yang paling sering mengganggu kedisiplinan atau fokus belajarmu? <span class="text-rose-500">*</span>
+                            </label>
+                            <p class="text-xs text-slate-500 mb-3">Bisa memilih lebih dari 1 pilihan.</p>
+                            <div id="q9_checkboxes" class="space-y-2.5">
+                                <!-- Dirender via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Pertanyaan 10: Paragraf -->
+                        <div class="pt-6">
+                            <label for="q10_momen_kelalaian" class="block text-sm sm:text-base font-semibold text-slate-800 mb-2">
+                                10. Ceritakan satu momen ketika kamu melakukan kelalaian atau melanggar kesepakatan/aturan di semester ini. Bagaimana cara kamu mempertanggungjawabkannya dan pelajaran apa yang kamu ambil? <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea id="q10_momen_kelalaian" rows="3" required placeholder="Tuliskan refleksimu secara jujur..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"></textarea>
+                        </div>
+
+                        <!-- Pertanyaan 11: Paragraf -->
+                        <div class="pt-6">
+                            <label for="q11_aturan_pribadi" class="block text-sm sm:text-base font-semibold text-slate-800 mb-2">
+                                11. Tuliskan 1–2 aturan pribadi yang akan kamu terapkan di Semester Genap agar kedisiplinanmu meningkat. <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea id="q11_aturan_pribadi" rows="3" required placeholder="Contoh: 1. Menyelesaikan tugas maksimal H-1 sebelum tenggat waktu..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================================================= -->
+                <!-- BAGIAN 4: REFLEKSI KEAGAMAAN & AKHLAK             -->
+                <!-- ================================================= -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-teal-50/70 border-b border-teal-100 px-6 py-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Bagian 4</span>
+                                <h3 class="font-bold text-slate-900 text-lg">Refleksi Keagamaan & Akhlak</h3>
+                            </div>
+                            <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-white text-teal-800 border border-teal-200">
+                                Pemetaan: Keimanan & Ketakwaan terhadap Tuhan YME, Kewargaan, Kolaborasi
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="p-6 space-y-6 divide-y divide-slate-100">
+                        <!-- Pertanyaan 12: Skala 1-5 -->
+                        <div>
+                            <label class="block text-sm sm:text-base font-semibold text-slate-800 mb-1">
+                                12. Bagaimana konsistensi pelaksanaan ibadah rutin dan pembiasaan keagamaanmu (di sekolah maupun di rumah) selama Semester Gasal? <span class="text-rose-500">*</span>
+                            </label>
+                            <p class="text-xs text-slate-500 mb-3">1 = Masih sangat jarang / sering terlewat &bull; 5 = Sangat rutin dan penuh kesadaran</p>
+                            <div class="grid grid-cols-5 gap-2 sm:gap-3" id="q12_scale_container">
+                                <!-- Dirender via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Pertanyaan 13: Checkboxes + Lainnya -->
+                        <div class="pt-6">
+                            <label class="block text-sm sm:text-base font-semibold text-slate-800 mb-1">
+                                13. Dalam keseharian di sekolah, nilai keagamaan atau budi pekerti apa yang paling sudah kamu terapkan dengan baik? <span class="text-rose-500">*</span>
+                            </label>
+                            <p class="text-xs text-slate-500 mb-3">Bisa memilih lebih dari 1 pilihan.</p>
+                            <div id="q13_checkboxes" class="space-y-2.5">
+                                <!-- Dirender via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Pertanyaan 14: Paragraf -->
+                        <div class="pt-6">
+                            <label for="q14_contoh_nilai_agama" class="block text-sm sm:text-base font-semibold text-slate-800 mb-2">
+                                14. Berikan satu contoh nyata bagaimana nilai keagamaan membantumu bersikap lebih sabar, jujur, atau peduli kepada orang lain selama semester ini. <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea id="q14_contoh_nilai_agama" rows="3" required placeholder="Ceritakan pengalaman nyatamu..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"></textarea>
+                        </div>
+
+                        <!-- Pertanyaan 15: Paragraf -->
+                        <div class="pt-6">
+                            <label for="q15_syukur_peningkatan" class="block text-sm sm:text-base font-semibold text-slate-800 mb-2">
+                                15. Hal baik apa yang paling kamu syukuri di akhir Semester Gasal ini, dan kebiasaan ibadah/sikap baik apa yang ingin kamu tingkatkan di Semester Genap? <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea id="q15_syukur_peningkatan" rows="3" required placeholder="Tuliskan hal yang disyukuri dan target perbaikan sikap/ibadah..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Submit Utama -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="text-xs sm:text-sm text-slate-600">
+                        <i class="fa-solid fa-shield-check text-blue-600 mr-1.5"></i>
+                        Pengiriman hanya berlaku <strong>1 kali</strong> per siswa untuk menjaga keakuratan data penilaian guru.
+                    </div>
+                    <button type="submit" id="btnKirimRefleksi" class="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2 shrink-0">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Kirim Refleksi</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- 3. DASHBOARD GURU (ADMIN) - COMPACT TABLE 300+ SISWA  -->
+        <!-- ===================================================== -->
+        <section id="guruSection" class="hidden space-y-4 fade-in">
+            
+            <!-- 4 Kartu Statistik Ringkas Horizontal -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="bg-white px-4 py-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Responden</span>
+                        <p id="statTotal" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</p>
+                        <p class="text-[11px] text-slate-400">Dari 9 kelas aktif</p>
+                    </div>
+                    <span class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-base shrink-0">
+                        <i class="fa-solid fa-users"></i>
+                    </span>
+                </div>
+
+                <div class="bg-white px-4 py-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Unggul Keimanan</span>
+                        <p id="statKeimanan" class="text-2xl font-extrabold text-teal-700 mt-0.5">0</p>
+                        <p class="text-[11px] text-slate-400">Bimbingan Kemandirian</p>
+                    </div>
+                    <span class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-base shrink-0">
+                        <i class="fa-solid fa-hands-praying"></i>
+                    </span>
+                </div>
+
+                <div class="bg-white px-4 py-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Unggul Kemandirian</span>
+                        <p id="statKemandirian" class="text-2xl font-extrabold text-indigo-700 mt-0.5">0</p>
+                        <p class="text-[11px] text-slate-400">Bimbingan Keimanan</p>
+                    </div>
+                    <span class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-base shrink-0">
+                        <i class="fa-solid fa-person-running"></i>
+                    </span>
+                </div>
+
+                <div class="bg-white px-4 py-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div class="min-w-0 pr-2">
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Progres Kelas</span>
+                        <p id="statTopClass" class="text-lg font-extrabold text-slate-800 mt-0.5 truncate">-</p>
+                        <p id="statTopClassCount" class="text-[11px] text-slate-400 truncate">0 siswa mengisi</p>
+                    </div>
+                    <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-base shrink-0">
+                        <i class="fa-solid fa-chart-simple"></i>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Bar Kontrol Filter Multi-Kriteria, Simulasi (+30) & Download Excel -->
+            <div class="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+                <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                    <!-- Filter Cepat: Pencarian, Kelas, Kategori -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 flex-grow">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                            </span>
+                            <input type="text" id="guruSearchInput" oninput="handleFilterChange()" placeholder="Cari nama siswa..." class="w-full pl-8 pr-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-xs sm:text-sm">
+                        </div>
+
+                        <select id="guruFilterKelas" onchange="handleFilterChange()" class="px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-xs sm:text-sm bg-white font-medium text-slate-700">
+                            <option value="ALL">Semua Kelas (9 Kelas)</option>
+                            <option value="X TJKT 1">X TJKT 1</option>
+                            <option value="X TJKT 2">X TJKT 2</option>
+                            <option value="X TJKT 3">X TJKT 3</option>
+                            <option value="X TJKT 4">X TJKT 4</option>
+                            <option value="X TJKT 5">X TJKT 5</option>
+                            <option value="X MPLB 1">X MPLB 1</option>
+                            <option value="X MPLB 2">X MPLB 2</option>
+                            <option value="X MPLB 3">X MPLB 3</option>
+                            <option value="X AKL">X AKL</option>
+                        </select>
+
+                        <select id="guruFilterKategori" onchange="handleFilterChange()" class="px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-xs sm:text-sm bg-white font-medium text-slate-700">
+                            <option value="ALL">Semua Kategori Capaian</option>
+                            <option value="KEIMANAN">Unggul Keimanan & Akhlak</option>
+                            <option value="KEMANDIRIAN">Unggul Kemandirian</option>
+                        </select>
+                    </div>
+
+                    <!-- Tombol Aksi Admin -->
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button type="button" onclick="generateSimulationData(1)" class="px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition flex items-center space-x-1.5" title="Tambah 1 data contoh">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>1 Simulasi</span>
+                        </button>
+
+                        <button type="button" onclick="generateSimulationData(30)" class="px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition flex items-center space-x-1.5" title="Tambah 30 data simulasi lintas kelas">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>+30 Data Simulasi</span>
+                        </button>
+
+                        <button type="button" onclick="openResetAllModal()" class="px-3 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition flex items-center space-x-1.5">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Reset</span>
+                        </button>
+
+                        <button type="button" onclick="exportToExcelXLSX()" class="px-3.5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition flex items-center space-x-1.5">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Download Excel (.xlsx)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kontainer Tabel Padat & Ringkas (Compact Table View) -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                                <th class="py-2.5 px-3 w-12 text-center">No</th>
+                                <th class="py-2.5 px-3 min-w-[180px]">Nama Siswa & Waktu</th>
+                                <th class="py-2.5 px-3 w-28">Kelas</th>
+                                <th class="py-2.5 px-3 w-48">Perbandingan Skor</th>
+                                <th class="py-2.5 px-3 min-w-[260px]">Hasil Analisis Capaian</th>
+                                <th class="py-2.5 px-3 w-40">Penyesuaian</th>
+                                <th class="py-2.5 px-3 w-28 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="guruTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                            <!-- Baris siswa dirender via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Bar Paginasi di Bawah Tabel -->
+                <div id="paginationBar" class="bg-slate-50 px-4 py-3 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span id="paginationInfoText" class="font-medium">Menampilkan 0–0 dari 0 siswa</span>
+                        <div class="flex items-center space-x-1.5">
+                            <label for="rowsPerPageSelect" class="text-slate-500">Tampilkan:</label>
+                            <select id="rowsPerPageSelect" onchange="handleRowsPerPageChange()" class="px-2 py-1 rounded-md border border-slate-300 bg-white font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-indigo-500">
+                                <option value="25" selected>25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                                <option value="ALL">Semua</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="paginationControls" class="flex items-center space-x-1">
+                        <!-- Tombol Prev, Halaman, Next dirender via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: KONFIRMASI PENGIRIMAN SISWA                      -->
+    <!-- ========================================================= -->
+    <div id="modalConfirmSubmit" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
+            <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl mb-4">
+                <i class="fa-solid fa-paper-plane"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Konfirmasi Kirim Refleksi</h3>
+            <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                Pastikan semua jawaban sudah benar. Setelah dikirim, formulir tidak dapat diubah atau dikirim ulang.
+            </p>
+            <div class="mt-6 flex items-center justify-end space-x-3">
+                <button type="button" onclick="closeModal('modalConfirmSubmit')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+                    Batal
+                </button>
+                <button type="button" id="btnExecuteSubmit" onclick="executeSiswaSubmission()" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-md transition flex items-center space-x-2">
+                    <i class="fa-solid fa-check"></i>
+                    <span>Ya, Kirim Sekarang</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: DETAIL JAWABAN LENGKAP (NO. 1 - 15)              -->
+    <!-- ========================================================= -->
+    <div id="modalDetailJawaban" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-3xl w-full my-8 shadow-2xl border border-slate-200 overflow-hidden fade-in">
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h3 id="detailTitle" class="text-lg font-bold text-slate-900">Detail Jawaban Refleksi (No. 1–15)</h3>
+                    <p id="detailSubtitle" class="text-xs text-slate-500 mt-0.5">-</p>
+                </div>
+                <button type="button" onclick="closeModal('modalDetailJawaban')" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="detailContentBody" class="p-6 max-h-[75vh] overflow-y-auto space-y-5 text-sm">
+                <!-- Diisi dinamis via JS -->
+            </div>
+
+            <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex items-center justify-between">
+                <button type="button" id="btnModalDeleteSingle" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>Hapus Data Siswa Ini</span>
+                </button>
+                <button type="button" onclick="closeModal('modalDetailJawaban')" class="px-5 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: KONFIRMASI HAPUS / RESET DATA                    -->
+    <!-- ========================================================= -->
+    <div id="modalConfirmDelete" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl mb-4">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="deleteModalTitle" class="text-lg font-bold text-slate-900">Konfirmasi Hapus Data</h3>
+            <p id="deleteModalDesc" class="text-sm text-slate-600 mt-2 leading-relaxed">-</p>
+            <div class="mt-6 flex items-center justify-end space-x-3">
+                <button type="button" onclick="closeModal('modalConfirmDelete')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+                    Batal
+                </button>
+                <button type="button" id="btnConfirmDeleteExec" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-md transition">
+                    Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center space-x-3 text-sm font-medium max-w-sm">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toastMessage">Notifikasi</span>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SCRIPT UTAMA: FIREBASE, LOCALSTORAGE, ANALISIS & XLSX     -->
+    <!-- ========================================================= -->
+    <!-- SCRIPT 1: INISIALISASI FIREBASE SDK v11.0.0               -->
+    <!-- ========================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+        import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDqZsk8zWe924oKiB4rt9CSanjRtgQPiQI",
+            authDomain: "refleksi-gasal-smk.firebaseapp.com",
+            projectId: "refleksi-gasal-smk",
+            storageBucket: "refleksi-gasal-smk.firebasestorage.app",
+            messagingSenderId: "519683103403",
+            appId: "1:519683103403:web:fee8ac5bd877f45375f5ee",
+            measurementId: "G-FYD4HY8VKB"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        window.firestoreDB = { db, collection, doc, setDoc, getDoc, onSnapshot, deleteDoc };
+        window.dispatchEvent(new Event('firestore-ready'));
+    </script>
+
+    <!-- ========================================================= -->
+    <!-- SCRIPT 2: LOGIKA APLIKASI, FIRESTORE SYNC, ANALISIS & XLSX -->
+    <!-- ========================================================= -->
+    <script>
+        // ==========================================
+        // 1. KONFIGURASI DATA PERTANYAAN & NARASI
+        // ==========================================
+        const COLLECTION_NAME = "refleksi_semester_gasal";
+        const LOCAL_STORAGE_DATA_KEY = "refleksi_gasal_records_smk";
+        const LOCAL_STORAGE_LOCK_KEY = "refleksi_gasal_device_lock_smk";
+
+        const CLASS_LIST = [
+            "X TJKT 1", "X TJKT 2", "X TJKT 3", "X TJKT 4", "X TJKT 5",
+            "X MPLB 1", "X MPLB 2", "X MPLB 3", "X AKL"
+        ];
+
+        const Q5_OPTIONS = [
+            "Bertanya langsung kepada guru saat/di luar jam pelajaran",
+            "Berdiskusi atau belajar bersama teman",
+            "Mencari sumber belajar tambahan (video, buku, artikel, latihan soal)",
+            "Membuat catatan ringkas atau jadwal belajar mandiri",
+            "Belum melakukan langkah khusus (akan diperbaiki di semester depan)"
+        ];
+
+        const Q9_OPTIONS = [
+            "Manajemen waktu antara belajar, istirahat, dan kegiatan lain",
+            "Penggunaan gawai/media sosial/game yang berlebihan",
+            "Rasa malas atau menunda-nunda pekerjaan (procrastination)",
+            "Kondisi fisik/kelelahan atau kurang tidur",
+            "Pengaruh lingkungan pergaulan"
+        ];
+
+        const Q13_OPTIONS = [
+            "Kejujuran saat mengerjakan tugas dan ujian",
+            "Menghormati guru, staf sekolah, dan orang yang lebih tua",
+            "Menghargai teman yang berbeda pendapat, latar belakang, atau keyakinan",
+            "Menjaga ucapan dan sikap agar tidak menyakiti orang lain",
+            "Peduli dan ringan tangan membantu teman yang kesulitan"
+        ];
+
+        // 2 Narasi Hasil Penilaian Rapor (Strict 2 Pilihan)
+        const NARASI_KEIMANAN = "Pada pembelajaran semester ini murid menunjukan sikap syukur, menjunjung tinggi nilai kejujuran dan integritas, serta membiasakan perilaku religius dan akhlak mulia dalam setiap aktivitas belajar tetapi masih perlu bimbingan dalam mengenali kekuatan dan kebutuhan diri, menunjukkan komitmen pengembangan diri secara konsisten, serta merencanakan dan menyelesaikan tugas pembelajaran ini secara mandiri dan bertanggung jawab.";
+
+        const NARASI_KEMANDIRIAN = "Pada pembelajaran semester ini murid menunjukan mampu mengenali kekuatan dan kebutuhan diri, menunjukkan komitmen pengembangan diri secara konsisten, serta merencanakan dan menyelesaikan tugas pembelajaran ini secara mandiri dan bertanggung jawab tetapi masih perlu bimbingan dalam menunjukan sikap syukur, menjunjung tinggi nilai kejujuran dan integritas, serta membiasakan perilaku religius dan akhlak mulia dalam setiap aktivitas belajar.";
+
+        // Kata kunci analisis esai
+        const KEYWORDS_KEIMANAN = [
+            "ibadah", "sholat", "salat", "syukur", "jujur", "kejujuran", "sabar",
+            "ikhlas", "doa", "berdoa", "mengaji", "tadarus", "menghormati",
+            "membantu", "sedekah", "akhlak", "tuhan", "allah", "amanah", "peduli", "sopan"
+        ];
+
+        const KEYWORDS_KEMANDIRIAN = [
+            "mandiri", "jadwal", "catatan", "belajar sendiri", "tanggung jawab",
+            "disiplin", "tepat waktu", "target", "memperbaiki", "konsisten",
+            "fokus", "evaluasi", "usaha", "mengatur", "komitmen", "inisiatif", "rencana"
+        ];
+
+        // ==========================================
+        // 2. STATE & PENYIMPANAN (FIRESTORE + LOCALSTORAGE)
+        // ==========================================
+        let allRecordsMap = {}; // key: docId (normalizedNama__normalizedKelas)
+        let currentSession = null; // { role: 'siswa'|'guru', nama, kelas, docId }
+        let isSubmitting = false;
+        let firestoreUnsubscribe = null;
+
+        // State Paginasi Dashboard Guru
+        let currentPage = 1;
+        let rowsPerPage = 25;
+
+        function createStudentKey(nama, kelas) {
+            const cleanNama = (nama || '').toLowerCase().trim().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+            const cleanKelas = (kelas || '').toLowerCase().trim().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+            return `${cleanNama}__${cleanKelas}`;
+        }
+
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_DATA_KEY, JSON.stringify(allRecordsMap));
+            } catch (e) {
+                console.warn("LocalStorage full/blocked:", e);
+            }
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_DATA_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    allRecordsMap = { ...parsed, ...allRecordsMap };
+                }
+            } catch (e) {
+                console.warn("Failed reading localStorage:", e);
+            }
+        }
+
+        // ==========================================
+        // 3. KONEKSI CLOUD FIRESTORE REAL-TIME
+        // ==========================================
+        function connectFirestoreRealtime() {
+            const statusBadge = document.getElementById('connectionStatus');
+            if (!window.firestoreDB) return;
+
+            if (firestoreUnsubscribe) return; // Sudah terhubung
+
+            const { db, collection, onSnapshot } = window.firestoreDB;
+            try {
+                const colRef = collection(db, COLLECTION_NAME);
+                firestoreUnsubscribe = onSnapshot(colRef, (snapshot) => {
+                    statusBadge.className = "flex items-center space-x-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
+                    statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="hidden xs:inline">Cloud Firestore Aktif</span>`;
+
+                    const cloudRecords = {};
+                    snapshot.forEach((docSnap) => {
+                        cloudRecords[docSnap.id] = { id: docSnap.id, ...docSnap.data() };
+                    });
+                    allRecordsMap = cloudRecords;
+                    saveToLocalStorage();
+
+                    if (currentSession?.role === 'guru') {
+                        renderGuruDashboard();
+                    } else if (currentSession?.role === 'siswa' && currentSession.docId && allRecordsMap[currentSession.docId]) {
+                        showAlreadySubmittedScreen(allRecordsMap[currentSession.docId]);
+                    }
+                }, (error) => {
+                    console.error("Firestore onSnapshot error:", error);
+                    statusBadge.className = "flex items-center space-x-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200";
+                    statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span class="hidden xs:inline">Mode Lokal (Fallback)</span>`;
+                });
+            } catch (err) {
+                console.error("Firestore setup error:", err);
+                statusBadge.className = "flex items-center space-x-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200";
+                statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span class="hidden xs:inline">Mode Lokal (Fallback)</span>`;
+            }
+        }
+
+        window.addEventListener('firestore-ready', connectFirestoreRealtime);
+
+        // ==========================================
+        // 4. RENDER KOMPONEN FORMULIR (SKALA & CHECKBOX)
+        // ==========================================
+        function renderFormControls() {
+            renderScaleRadios('q3_scale_container', 'q3_scale');
+            renderScaleRadios('q8_scale_container', 'q8_scale');
+            renderScaleRadios('q12_scale_container', 'q12_scale');
+
+            renderCheckboxList('q5_checkboxes', 'q5_check', Q5_OPTIONS, 'q5_other_check', 'q5_other_text');
+            renderCheckboxList('q9_checkboxes', 'q9_check', Q9_OPTIONS, 'q9_other_check', 'q9_other_text');
+            renderCheckboxList('q13_checkboxes', 'q13_check', Q13_OPTIONS, 'q13_other_check', 'q13_other_text');
+        }
+
+        function renderScaleRadios(containerId, radioName) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const labels = {
+                1: "Sangat Kurang",
+                2: "Kurang",
+                3: "Cukup",
+                4: "Baik",
+                5: "Sangat Baik"
+            };
+            container.innerHTML = [1, 2, 3, 4, 5].map(num => `
+                <label class="cursor-pointer block">
+                    <input type="radio" name="${radioName}" value="${num}" required class="sr-only">
+                    <div class="scale-card border-2 border-slate-200 rounded-xl py-3 px-2 text-center transition hover:border-blue-300 bg-white">
+                        <div class="text-base sm:text-lg font-extrabold">${num}</div>
+                        <div class="text-[10px] sm:text-xs text-slate-500 mt-0.5 truncate">${labels[num]}</div>
+                    </div>
+                </label>
+            `).join('');
+        }
+
+        function renderCheckboxList(containerId, checkName, options, otherCheckId, otherInputId) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            let html = options.map((opt) => `
+                <label class="flex items-start space-x-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                    <input type="checkbox" name="${checkName}" value="${escapeHtml(opt)}" class="mt-0.5 w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500">
+                    <span class="check-label text-xs sm:text-sm text-slate-700 leading-snug">${escapeHtml(opt)}</span>
+                </label>
+            `).join('');
+
+            html += `
+                <div class="p-3 rounded-xl border border-slate-200 hover:bg-slate-50 transition space-y-2">
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" id="${otherCheckId}" onchange="toggleOtherInput('${otherCheckId}', '${otherInputId}')" class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500">
+                        <span class="check-label text-xs sm:text-sm text-slate-700">Lainnya...</span>
+                    </label>
+                    <input type="text" id="${otherInputId}" disabled placeholder="Tuliskan jawaban lainnya di sini..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm bg-slate-100 disabled:opacity-60 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none transition">
+                </div>
+            `;
+            container.innerHTML = html;
+        }
+
+        function toggleOtherInput(checkId, inputId) {
+            const chk = document.getElementById(checkId);
+            const inp = document.getElementById(inputId);
+            if (!chk || !inp) return;
+            inp.disabled = !chk.checked;
+            if (chk.checked) {
+                inp.focus();
+            } else {
+                inp.value = '';
+            }
+        }
+
+        // ==========================================
+        // 5. LOGIKA LOGIN & NAVIGASI PERAN
+        // ==========================================
+        function switchLoginTab(role) {
+            const tabSiswa = document.getElementById('tabBtnSiswa');
+            const tabGuru = document.getElementById('tabBtnGuru');
+            const formSiswa = document.getElementById('formLoginSiswa');
+            const formGuru = document.getElementById('formLoginGuru');
+
+            if (role === 'siswa') {
+                tabSiswa.className = "py-2.5 px-4 rounded-xl text-sm font-semibold bg-white text-blue-600 shadow-sm border border-slate-200 transition flex items-center justify-center space-x-2";
+                tabGuru.className = "py-2.5 px-4 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center space-x-2";
+                formSiswa.classList.remove('hidden');
+                formGuru.classList.add('hidden');
+            } else {
+                tabGuru.className = "py-2.5 px-4 rounded-xl text-sm font-semibold bg-white text-indigo-600 shadow-sm border border-slate-200 transition flex items-center justify-center space-x-2";
+                tabSiswa.className = "py-2.5 px-4 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center space-x-2";
+                formGuru.classList.remove('hidden');
+                formSiswa.classList.add('hidden');
+            }
+        }
+
+        async function handleSiswaLogin(e) {
+            e.preventDefault();
+            const nama = document.getElementById('loginSiswaNama').value.trim();
+            const kelas = document.getElementById('loginSiswaKelas').value;
+
+            if (!nama || !kelas) {
+                showToast("Harap isi Nama Lengkap dan pilih Kelas!", "error");
+                return;
+            }
+
+            const docId = createStudentKey(nama, kelas);
+            currentSession = { role: 'siswa', nama, kelas, docId };
+
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('guruSection').classList.add('hidden');
+            document.getElementById('siswaSection').classList.remove('hidden');
+
+            document.getElementById('headerUserName').textContent = nama;
+            document.getElementById('headerUserRole').textContent = `Siswa • ${kelas}`;
+            document.getElementById('userHeaderInfo').classList.remove('hidden');
+            document.getElementById('userHeaderInfo').classList.add('flex');
+
+            // 1. Cek Device Lock di localStorage
+            let deviceLock = null;
+            try {
+                const rawLock = localStorage.getItem(LOCAL_STORAGE_LOCK_KEY);
+                if (rawLock) deviceLock = JSON.parse(rawLock);
+            } catch (err) {}
+
+            // 2. Cek langsung ke Cloud Firestore menggunakan getDoc lintas perangkat
+            if (window.firestoreDB) {
+                try {
+                    const { db, doc, getDoc } = window.firestoreDB;
+                    const snap = await getDoc(doc(db, COLLECTION_NAME, docId));
+                    if (snap.exists()) {
+                        const existingData = { id: snap.id, ...snap.data() };
+                        allRecordsMap[docId] = existingData;
+                        saveToLocalStorage();
+                        showAlreadySubmittedScreen(existingData);
+                        return;
+                    }
+                } catch (err) {
+                    console.warn("Firestore getDoc check skipped/offline:", err);
+                }
+            }
+
+            // 3. Cek cache lokal
+            if (allRecordsMap[docId]) {
+                showAlreadySubmittedScreen(allRecordsMap[docId]);
+            } else if (deviceLock && deviceLock.docId === docId) {
+                showAlreadySubmittedScreen(deviceLock);
+            } else {
+                document.getElementById('alreadySubmittedCard').classList.add('hidden');
+                document.getElementById('formRefleksiSiswa').classList.remove('hidden');
+                document.getElementById('q1_nama').value = nama;
+                document.getElementById('q2_kelas').value = kelas;
+            }
+        }
+
+        function handleGuruLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginGuruUsername').value.trim();
+            const password = document.getElementById('loginGuruPassword').value;
+
+            if (username === 'mudamu' && password === 'muda12345') {
+                currentSession = { role: 'guru', nama: 'Guru (Admin)' };
+
+                document.getElementById('loginSection').classList.add('hidden');
+                document.getElementById('siswaSection').classList.add('hidden');
+                document.getElementById('guruSection').classList.remove('hidden');
+
+                document.getElementById('headerUserName').textContent = 'Admin Guru (mudamu)';
+                document.getElementById('headerUserRole').textContent = 'Administrator Penilaian';
+                document.getElementById('userHeaderInfo').classList.remove('hidden');
+                document.getElementById('userHeaderInfo').classList.add('flex');
+
+                renderGuruDashboard();
+                showToast("Selamat datang di Dashboard Guru!", "success");
+            } else {
+                showToast("Username atau Password Admin salah!", "error");
+            }
+        }
+
+        function logoutUser() {
+            currentSession = null;
+            document.getElementById('siswaSection').classList.add('hidden');
+            document.getElementById('guruSection').classList.add('hidden');
+            document.getElementById('loginSection').classList.remove('hidden');
+            document.getElementById('userHeaderInfo').classList.add('hidden');
+            document.getElementById('userHeaderInfo').classList.remove('flex');
+            document.getElementById('loginGuruPassword').value = '';
+        }
+
+        function showAlreadySubmittedScreen(record) {
+            document.getElementById('formRefleksiSiswa').classList.add('hidden');
+            const card = document.getElementById('alreadySubmittedCard');
+            card.classList.remove('hidden');
+
+            document.getElementById('submittedWarningText').innerHTML = `
+                <strong>✅ REFLEKSI BERHASIL DIKIRIM!</strong> Terima kasih, <strong>${escapeHtml(record.nama)}</strong> (<strong>${escapeHtml(record.kelas)}</strong>). Data kamu sudah tercatat di sistem Guru.<br><br>
+                <span class="text-rose-700 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> PERINGATAN: Jangan membuat ulang, me-refresh untuk mengisi kembali, atau menekan tombol kirim lagi karena jawabanmu sudah masuk (mencegah pengiriman ganda).</span>
+            `;
+            document.getElementById('submittedTimeLabel').textContent = record.submittedAtFormatted || 'Tercatat di Sistem';
+        }
+
+        // ==========================================
+        // 6. VALIDASI & PENGIRIMAN FORMULIR SISWA
+        // ==========================================
+        function collectCheckboxValues(checkName, otherCheckId, otherInputId) {
+            const checked = Array.from(document.querySelectorAll(`input[name="${checkName}"]:checked`)).map(el => el.value);
+            const otherChk = document.getElementById(otherCheckId);
+            const otherInp = document.getElementById(otherInputId);
+            if (otherChk && otherChk.checked) {
+                const txt = (otherInp?.value || '').trim();
+                if (!txt) return null;
+                checked.push(`Lainnya: ${txt}`);
+            }
+            return checked;
+        }
+
+        function handleConfirmModalOpen(e) {
+            e.preventDefault();
+
+            const nama = document.getElementById('q1_nama').value.trim();
+            const kelas = document.getElementById('q2_kelas').value;
+            const q3 = document.querySelector('input[name="q3_scale"]:checked')?.value;
+            const q4 = document.getElementById('q4_tantangan_mapel').value.trim();
+            const q5 = collectCheckboxValues('q5_check', 'q5_other_check', 'q5_other_text');
+            const q6 = document.getElementById('q6_pengalaman_mandiri').value.trim();
+            const q7 = document.getElementById('q7_manfaat_materi').value.trim();
+
+            const q8 = document.querySelector('input[name="q8_scale"]:checked')?.value;
+            const q9 = collectCheckboxValues('q9_check', 'q9_other_check', 'q9_other_text');
+            const q10 = document.getElementById('q10_momen_kelalaian').value.trim();
+            const q11 = document.getElementById('q11_aturan_pribadi').value.trim();
+
+            const q12 = document.querySelector('input[name="q12_scale"]:checked')?.value;
+            const q13 = collectCheckboxValues('q13_check', 'q13_other_check', 'q13_other_text');
+            const q14 = document.getElementById('q14_contoh_nilai_agama').value.trim();
+            const q15 = document.getElementById('q15_syukur_peningkatan').value.trim();
+
+            if (!nama || !kelas || !q3 || !q4 || !q6 || !q7 || !q8 || !q10 || !q11 || !q12 || !q14 || !q15) {
+                showToast("Mohon lengkapi semua kolom isian dan skala!", "error");
+                return;
+            }
+            if (!q5 || q5.length === 0) {
+                showToast("Pilih minimal 1 langkah konkret pada Nomor 5 (atau isi kolom Lainnya)!", "error");
+                return;
+            }
+            if (!q9 || q9.length === 0) {
+                showToast("Pilih minimal 1 tantangan disiplin pada Nomor 9 (atau isi kolom Lainnya)!", "error");
+                return;
+            }
+            if (!q13 || q13.length === 0) {
+                showToast("Pilih minimal 1 nilai budi pekerti pada Nomor 13 (atau isi kolom Lainnya)!", "error");
+                return;
+            }
+
+            const docId = createStudentKey(nama, kelas);
+            if (allRecordsMap[docId]) {
+                showAlreadySubmittedScreen(allRecordsMap[docId]);
+                showToast("Data atas nama dan kelas ini sudah pernah dikirim sebelumnya!", "error");
+                return;
+            }
+
+            document.getElementById('modalConfirmSubmit').classList.remove('hidden');
+            document.getElementById('modalConfirmSubmit').classList.add('flex');
+        }
+
+        async function executeSiswaSubmission() {
+            if (isSubmitting) return;
+            isSubmitting = true;
+
+            const btnExec = document.getElementById('btnExecuteSubmit');
+            btnExec.disabled = true;
+            btnExec.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Mengirim...</span>`;
+
+            const nama = document.getElementById('q1_nama').value.trim();
+            const kelas = document.getElementById('q2_kelas').value;
+            const docId = createStudentKey(nama, kelas);
+
+            // Double check terakhir ke Cloud Firestore sebelum menulis
+            if (window.firestoreDB) {
+                try {
+                    const { db, doc, getDoc } = window.firestoreDB;
+                    const existingSnap = await getDoc(doc(db, COLLECTION_NAME, docId));
+                    if (existingSnap.exists()) {
+                        const existingData = { id: existingSnap.id, ...existingSnap.data() };
+                        allRecordsMap[docId] = existingData;
+                        saveToLocalStorage();
+                        closeModal('modalConfirmSubmit');
+                        showAlreadySubmittedScreen(existingData);
+                        showToast("Data atas nama & kelas ini sudah tercatat di server!", "error");
+                        isSubmitting = false;
+                        btnExec.disabled = false;
+                        btnExec.innerHTML = `<i class="fa-solid fa-check"></i><span>Ya, Kirim Sekarang</span>`;
+                        return;
+                    }
+                } catch (err) {
+                    console.warn("Pre-submit Firestore check warning:", err);
+                }
+            }
+
+            const now = new Date();
+            const formattedTs = now.toLocaleDateString('id-ID', {
+                day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+            }) + ' WIB';
+
+            const payload = {
+                nama,
+                kelas,
+                q3: Number(document.querySelector('input[name="q3_scale"]:checked').value),
+                q4: document.getElementById('q4_tantangan_mapel').value.trim(),
+                q5: collectCheckboxValues('q5_check', 'q5_other_check', 'q5_other_text'),
+                q6: document.getElementById('q6_pengalaman_mandiri').value.trim(),
+                q7: document.getElementById('q7_manfaat_materi').value.trim(),
+                q8: Number(document.querySelector('input[name="q8_scale"]:checked').value),
+                q9: collectCheckboxValues('q9_check', 'q9_other_check', 'q9_other_text'),
+                q10: document.getElementById('q10_momen_kelalaian').value.trim(),
+                q11: document.getElementById('q11_aturan_pribadi').value.trim(),
+                q12: Number(document.querySelector('input[name="q12_scale"]:checked').value),
+                q13: collectCheckboxValues('q13_check', 'q13_other_check', 'q13_other_text'),
+                q14: document.getElementById('q14_contoh_nilai_agama').value.trim(),
+                q15: document.getElementById('q15_syukur_peningkatan').value.trim(),
+                manualOverride: null,
+                submittedAt: now.toISOString(),
+                submittedAtFormatted: formattedTs
+            };
+
+            allRecordsMap[docId] = { id: docId, ...payload };
+            saveToLocalStorage();
+
+            try {
+                localStorage.setItem(LOCAL_STORAGE_LOCK_KEY, JSON.stringify({
+                    docId,
+                    nama,
+                    kelas,
+                    submittedAtFormatted: formattedTs
+                }));
+            } catch (e) {}
+
+            if (window.firestoreDB) {
+                try {
+                    const { db, doc, setDoc } = window.firestoreDB;
+                    await setDoc(doc(db, COLLECTION_NAME, docId), payload);
+                } catch (err) {
+                    console.error("Firestore setDoc error:", err);
+                }
+            }
+
+            closeModal('modalConfirmSubmit');
+            currentSession.docId = docId;
+            showAlreadySubmittedScreen(allRecordsMap[docId]);
+            showToast("Refleksi berhasil dikirim dan dikunci!", "success");
+
+            isSubmitting = false;
+            btnExec.disabled = false;
+            btnExec.innerHTML = `<i class="fa-solid fa-check"></i><span>Ya, Kirim Sekarang</span>`;
+        }
+
+        // ==========================================
+        // MESIN ANALISIS OTOMATIS CAPAIAN PROFIL
+        // ==========================================
+        function countKeywordHits(text, keywords) {
+            const lower = (text || '').toLowerCase();
+            let hits = 0;
+            keywords.forEach(kw => {
+                if (lower.includes(kw)) hits++;
+            });
+            return hits;
+        }
+
+        function analyzeReflectionRecord(rec) {
+            const q12Score = (Number(rec.q12) || 1) * 14;
+            const q13Score = (Array.isArray(rec.q13) ? rec.q13.length : 0) * 4;
+            const essayImanText = `${rec.q14 || ''} ${rec.q15 || ''}`;
+            const kwImanHits = countKeywordHits(essayImanText, KEYWORDS_KEIMANAN) * 2;
+            const tieBreakerIman = Math.min(essayImanText.trim().length / 1000, 0.49);
+            const scoreKeimanan = Number((q12Score + q13Score + kwImanHits + tieBreakerIman).toFixed(2));
+
+            const avgScaleMandiri = ((Number(rec.q3) || 1) + (Number(rec.q8) || 1)) / 2;
+            const q3q8Score = avgScaleMandiri * 14;
+            const activeSteps = Array.isArray(rec.q5)
+                ? rec.q5.filter(item => !item.toLowerCase().includes('belum melakukan langkah khusus')).length
+                : 0;
+            const q5Score = activeSteps * 4;
+            const essayMandiriText = `${rec.q6 || ''} ${rec.q10 || ''} ${rec.q11 || ''}`;
+            const kwMandiriHits = countKeywordHits(essayMandiriText, KEYWORDS_KEMANDIRIAN) * 2;
+            const tieBreakerMandiri = Math.min(essayMandiriText.trim().length / 1000, 0.48);
+            const scoreKemandirian = Number((q3q8Score + q5Score + kwMandiriHits + tieBreakerMandiri).toFixed(2));
+
+            let chosenDimension = scoreKeimanan >= scoreKemandirian ? 'KEIMANAN' : 'KEMANDIRIAN';
+            let isOverridden = false;
+
+            if (rec.manualOverride === 'KEIMANAN' || rec.manualOverride === 'KEMANDIRIAN') {
+                chosenDimension = rec.manualOverride;
+                isOverridden = true;
+            }
+
+            const narasi = chosenDimension === 'KEIMANAN' ? NARASI_KEIMANAN : NARASI_KEMANDIRIAN;
+            const label = chosenDimension === 'KEIMANAN'
+                ? 'Unggul Keimanan & Akhlak (Perlu Bimbingan Kemandirian)'
+                : 'Unggul Kemandirian (Perlu Bimbingan Keimanan & Akhlak)';
+
+            return {
+                scoreKeimanan,
+                scoreKemandirian,
+                chosenDimension,
+                isOverridden,
+                narasi,
+                label
+            };
+        }
+
+        // ==========================================
+        // 7. DASHBOARD GURU: COMPACT TABLE, PAGINASI & EXCEL
+        // ==========================================
+        function handleFilterChange() {
+            currentPage = 1;
+            renderGuruDashboard();
+        }
+
+        function handleRowsPerPageChange() {
+            const val = document.getElementById('rowsPerPageSelect').value;
+            rowsPerPage = val === 'ALL' ? 'ALL' : Number(val);
+            currentPage = 1;
+            renderGuruDashboard();
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            renderGuruDashboard();
+        }
+
+        function getFilteredSortedRecords() {
+            const searchQuery = (document.getElementById('guruSearchInput')?.value || '').toLowerCase().trim();
+            const kelasFilter = document.getElementById('guruFilterKelas')?.value || 'ALL';
+            const kategoriFilter = document.getElementById('guruFilterKategori')?.value || 'ALL';
+
+            const allList = Object.values(allRecordsMap).map(rec => ({
+                ...rec,
+                analysis: analyzeReflectionRecord(rec)
+            }));
+
+            allList.sort((a, b) => {
+                const classCmp = (a.kelas || '').localeCompare(b.kelas || '');
+                if (classCmp !== 0) return classCmp;
+                return (a.nama || '').localeCompare(b.nama || '');
+            });
+
+            return allList.filter(item => {
+                const matchSearch = !searchQuery || (item.nama || '').toLowerCase().includes(searchQuery);
+                const matchKelas = kelasFilter === 'ALL' || item.kelas === kelasFilter;
+                const matchKategori = kategoriFilter === 'ALL' || item.analysis.chosenDimension === kategoriFilter;
+                return matchSearch && matchKelas && matchKategori;
+            });
+        }
+
+        function updateGuruStats() {
+            const allList = Object.values(allRecordsMap);
+            const total = allList.length;
+            let countKeimanan = 0;
+            let countKemandirian = 0;
+            const classCounts = {};
+
+            allList.forEach(rec => {
+                const analysis = analyzeReflectionRecord(rec);
+                if (analysis.chosenDimension === 'KEIMANAN') {
+                    countKeimanan++;
+                } else {
+                    countKemandirian++;
+                }
+                const kls = rec.kelas || 'Lainnya';
+                classCounts[kls] = (classCounts[kls] || 0) + 1;
+            });
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statKeimanan').textContent = countKeimanan;
+            document.getElementById('statKemandirian').textContent = countKemandirian;
+
+            let topClass = '-';
+            let topCount = 0;
+            Object.entries(classCounts).forEach(([kls, cnt]) => {
+                if (cnt > topCount) {
+                    topClass = kls;
+                    topCount = cnt;
+                }
+            });
+
+            document.getElementById('statTopClass').textContent = topClass;
+            document.getElementById('statTopClassCount').textContent = `${topCount} siswa mengisi`;
+        }
+
+        function renderGuruDashboard() {
+            updateGuruStats();
+
+            const filtered = getFilteredSortedRecords();
+            const totalFiltered = filtered.length;
+            const tbody = document.getElementById('guruTableBody');
+            const infoText = document.getElementById('paginationInfoText');
+            const controls = document.getElementById('paginationControls');
+
+            if (totalFiltered === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-12 px-4 text-center text-slate-400">
+                            <i class="fa-regular fa-folder-open text-3xl mb-2 block text-slate-300"></i>
+                            <p class="font-semibold text-slate-600 text-sm">Belum ada data refleksi siswa yang sesuai filter</p>
+                            <p class="text-xs mt-1">Gunakan tombol <strong>+30 Data Simulasi</strong> di kanan atas untuk menguji tampilan tabel skala besar.</p>
+                        </td>
+                    </tr>
+                `;
+                infoText.textContent = 'Menampilkan 0–0 dari 0 siswa';
+                controls.innerHTML = '';
+                return;
+            }
+
+            const effectiveLimit = rowsPerPage === 'ALL' ? totalFiltered : rowsPerPage;
+            const totalPages = Math.max(1, Math.ceil(totalFiltered / effectiveLimit));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIdx = (currentPage - 1) * effectiveLimit;
+            const endIdx = Math.min(startIdx + effectiveLimit, totalFiltered);
+            const pageItems = filtered.slice(startIdx, endIdx);
+
+            tbody.innerHTML = pageItems.map((item, idx) => {
+                const rowNumber = startIdx + idx + 1;
+                const an = item.analysis;
+                const isIman = an.chosenDimension === 'KEIMANAN';
+
+                const badgeClass = isIman
+                    ? 'bg-teal-50 text-teal-800 border-teal-200'
+                    : 'bg-indigo-50 text-indigo-800 border-indigo-200';
+                const badgeIcon = isIman ? 'fa-hands-praying text-teal-600' : 'fa-person-running text-indigo-600';
+                const shortBadgeTitle = isIman
+                    ? 'Unggul Keimanan & Akhlak'
+                    : 'Unggul Kemandirian';
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition align-middle">
+                        <td class="py-2.5 px-3 text-center font-bold text-slate-500 text-xs">${rowNumber}</td>
+                        <td class="py-2.5 px-3">
+                            <div class="font-semibold text-slate-900 leading-snug">${escapeHtml(item.nama)}</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(item.submittedAtFormatted || '-')}</div>
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 font-semibold text-slate-700 text-xs whitespace-nowrap">
+                                ${escapeHtml(item.kelas)}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <div class="flex items-center space-x-2 text-xs">
+                                <span class="px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 font-semibold" title="Skor Dimensi Keimanan & Ketakwaan">
+                                    Iman: ${an.scoreKeimanan}
+                                </span>
+                                <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold" title="Skor Dimensi Kemandirian">
+                                    Mandiri: ${an.scoreKemandirian}
+                                </span>
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <div class="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${badgeClass}">
+                                <i class="fa-solid ${badgeIcon}"></i>
+                                <span>${shortBadgeTitle}</span>
+                                ${an.isOverridden ? '<span class="ml-1 px-1.5 py-0.2 bg-amber-200 text-amber-900 rounded text-[10px]">Manual</span>' : ''}
+                            </div>
+                            <p class="text-[11px] text-slate-500 line-clamp-1 mt-1 max-w-md" title="${escapeHtml(an.narasi)}">
+                                ${escapeHtml(an.narasi)}
+                            </p>
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <select onchange="overrideStudentCategory('${escapeHtml(item.id)}', this.value)" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="" ${!item.manualOverride ? 'selected' : ''}>Otomatis Sistem</option>
+                                <option value="KEIMANAN" ${item.manualOverride === 'KEIMANAN' ? 'selected' : ''}>Unggul Keimanan</option>
+                                <option value="KEMANDIRIAN" ${item.manualOverride === 'KEMANDIRIAN' ? 'selected' : ''}>Unggul Kemandirian</option>
+                            </select>
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <div class="flex items-center justify-center space-x-1.5">
+                                <button type="button" onclick="openDetailModal('${escapeHtml(item.id)}')" class="w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 flex items-center justify-center transition" title="Lihat Detail Jawaban Lengkap (No. 1–15)">
+                                    <i class="fa-solid fa-eye text-xs"></i>
+                                </button>
+                                <button type="button" onclick="copyNarasiText('${escapeHtml(item.id)}')" class="w-8 h-8 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 border border-emerald-200 flex items-center justify-center transition" title="Salin Deskripsi Hasil Penilaian">
+                                    <i class="fa-regular fa-copy text-xs"></i>
+                                </button>
+                                <button type="button" onclick="confirmDeleteSingle('${escapeHtml(item.id)}')" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 flex items-center justify-center transition" title="Hapus Data Siswa">
+                                    <i class="fa-solid fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            infoText.textContent = `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalFiltered} siswa`;
+            renderPaginationButtons(totalPages);
+        }
+
+        function renderPaginationButtons(totalPages) {
+            const controls = document.getElementById('paginationControls');
+            if (totalPages <= 1) {
+                controls.innerHTML = '';
+                return;
+            }
+
+            let html = `
+                <button type="button" onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none font-semibold">
+                    <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                </button>
+            `;
+
+            const maxVisible = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+            if (endPage - startPage + 1 < maxVisible) {
+                startPage = Math.max(1, endPage - maxVisible + 1);
+            }
+
+            for (let p = startPage; p <= endPage; p++) {
+                const activeCls = p === currentPage
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100';
+                html += `
+                    <button type="button" onclick="goToPage(${p})" class="px-2.5 py-1 rounded-md border font-semibold ${activeCls}">
+                        ${p}
+                    </button>
+                `;
+            }
+
+            html += `
+                <button type="button" onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''} class="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none font-semibold">
+                    <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                </button>
+            `;
+
+            controls.innerHTML = html;
+        }
+
+        // Penyesuaian Manual oleh Guru (menggunakan setDoc merge: true pada koleksi refleksi_semester_gasal)
+        async function overrideStudentCategory(docId, value) {
+            if (!allRecordsMap[docId]) return;
+            const overrideVal = value || null;
+            allRecordsMap[docId].manualOverride = overrideVal;
+            saveToLocalStorage();
+
+            if (window.firestoreDB) {
+                try {
+                    const { db, doc, setDoc } = window.firestoreDB;
+                    await setDoc(doc(db, COLLECTION_NAME, docId), { manualOverride: overrideVal }, { merge: true });
+                } catch (err) {
+                    console.error("Override Firestore error:", err);
+                }
+            }
+
+            renderGuruDashboard();
+            showToast("Kategori penilaian siswa diperbarui.", "success");
+        }
+
+        // Salin Deskripsi Narasi ke Clipboard
+        function copyNarasiText(docId) {
+            const rec = allRecordsMap[docId];
+            if (!rec) return;
+            const an = analyzeReflectionRecord(rec);
+
+            const textarea = document.createElement('textarea');
+            textarea.value = an.narasi;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Deskripsi penilaian ${rec.nama} disalin!`, "success");
+            } catch (err) {
+                showToast("Gagal menyalin teks.", "error");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // Modal Detail Jawaban Lengkap (Nomor 1 - 15)
+        function openDetailModal(docId) {
+            const rec = allRecordsMap[docId];
+            if (!rec) return;
+            const an = analyzeReflectionRecord(rec);
+
+            document.getElementById('detailTitle').textContent = `${rec.nama} (${rec.kelas})`;
+            document.getElementById('detailSubtitle').textContent = `Dikirim pada: ${rec.submittedAtFormatted || '-'}`;
+
+            const formatList = (arr) => Array.isArray(arr) && arr.length
+                ? `<ul class="list-disc pl-5 space-y-1 text-slate-700">${arr.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`
+                : '<span class="text-slate-400">-</span>';
+
+            document.getElementById('detailContentBody').innerHTML = `
+                <!-- Ringkasan Skor & Narasi Rapor -->
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="p-3 rounded-xl bg-teal-50 border border-teal-200">
+                            <span class="text-xs font-bold text-teal-800 block">Skor Dimensi Keimanan & Ketakwaan</span>
+                            <span class="text-xl font-extrabold text-teal-900">${an.scoreKeimanan}</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
+                            <span class="text-xs font-bold text-indigo-800 block">Skor Dimensi Kemandirian</span>
+                            <span class="text-xl font-extrabold text-indigo-900">${an.scoreKemandirian}</span>
+                        </div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-white border border-slate-200">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-blue-700">Hasil Penilaian Deskripsi Rapor:</span>
+                            <button type="button" onclick="copyNarasiText('${escapeHtml(rec.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+                                <i class="fa-regular fa-copy mr-1"></i>Salin Teks
+                            </button>
+                        </div>
+                        <p class="text-sm text-slate-800 leading-relaxed">${escapeHtml(an.narasi)}</p>
+                    </div>
+                </div>
+
+                <!-- Bagian 1 -->
+                <div class="space-y-2">
+                    <h4 class="font-bold text-blue-700 border-b border-slate-200 pb-1">Bagian 1: Identitas Siswa</h4>
+                    <p><strong>1. Nama Lengkap:</strong> ${escapeHtml(rec.nama)}</p>
+                    <p><strong>2. Kelas:</strong> ${escapeHtml(rec.kelas)}</p>
+                </div>
+
+                <!-- Bagian 2 -->
+                <div class="space-y-3">
+                    <h4 class="font-bold text-indigo-700 border-b border-slate-200 pb-1">Bagian 2: Refleksi Pembelajaran</h4>
+                    <div><strong>3. Tingkat Kepuasan Proses Belajar (Skala 1–5):</strong> <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">${rec.q3} / 5</span></div>
+                    <div><strong>4. Mapel/Materi Paling Menantang & Alasannya:</strong><p class="mt-1 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700">${escapeHtml(rec.q4)}</p></div>
+                    <div><strong>5. Langkah Konkret Mengatasi Kesulitan:</strong>${formatList(rec.q5)}</div>
+                    <div><strong>6. Pengalaman Nyata Memahami Materi Secara Mandiri:</strong><p class="mt-1 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700">${escapeHtml(rec.q6)}</p></div>
+                    <div><strong>7. Kaitan Materi dengan Kehidupan Sehari-hari:</strong><p class="mt-1 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700">${escapeHtml(rec.q7)}</p></div>
+                </div>
+
+                <!-- Bagian 3 -->
+                <div class="space-y-3">
+                    <h4 class="font-bold text-amber-700 border-b border-slate-200 pb-1">Bagian 3: Refleksi Kedisiplinan</h4>
+                    <div><strong>8. Tingkat Kedisiplinan Diri (Skala 1–5):</strong> <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">${rec.q8} / 5</span></div>
+                    <div><strong>9. Tantangan Terbesar Kedisiplinan:</strong>${formatList(rec.q9)}</div>
+                    <div><strong>10. Momen Kelalaian & Pertanggungjawaban:</strong><p class="mt-1 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700">${escapeHtml(rec.q10)}</p></div>
+                    <div><strong>11. Aturan Pribadi untuk Semester Genap:</strong><p class="mt-1 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700">${escapeHtml(rec.q11)}</p></div>
+                </div>
+
+                <!-- Bagian 4 -->
+                <div class="space-y-3">
+                    <h4 class="font-bold text-teal-700 border-b border-slate-200 pb-1">Bagian 4: Refleksi Keagamaan & Akhlak</h4>
+                    <div><strong>12. Konsistensi Ibadah Rutin (Skala 1–5):</strong> <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-800 font-bold">${rec.q12} / 5</span></div>
+                    <div><strong>13. Nilai Keagamaan & Budi Pekerti yang Diterapkan:</strong>${formatList(rec.q13)}</div>
+                    <div><strong>14. Contoh Nyata Sikap Sabar, Jujur, atau Peduli:</strong><p class="mt-1 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700">${escapeHtml(rec.q14)}</p></div>
+                    <div><strong>15. Hal Paling Disyukuri & Target Peningkatan:</strong><p class="mt-1 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700">${escapeHtml(rec.q15)}</p></div>
+                </div>
+            `;
+
+            document.getElementById('btnModalDeleteSingle').onclick = () => {
+                closeModal('modalDetailJawaban');
+                confirmDeleteSingle(docId);
+            };
+
+            document.getElementById('modalDetailJawaban').classList.remove('hidden');
+            document.getElementById('modalDetailJawaban').classList.add('flex');
+        }
+
+        // Hapus 1 Data Siswa
+        function confirmDeleteSingle(docId) {
+            const rec = allRecordsMap[docId];
+            if (!rec) return;
+
+            document.getElementById('deleteModalTitle').textContent = 'Hapus Data Siswa?';
+            document.getElementById('deleteModalDesc').innerHTML = `Apakah Anda yakin ingin menghapus data refleksi milik <strong>${escapeHtml(rec.nama)}</strong> (${escapeHtml(rec.kelas)})?`;
+            document.getElementById('btnConfirmDeleteExec').onclick = async () => {
+                delete allRecordsMap[docId];
+                saveToLocalStorage();
+
+                if (window.firestoreDB) {
+                    try {
+                        const { db, doc, deleteDoc } = window.firestoreDB;
+                        await deleteDoc(doc(db, COLLECTION_NAME, docId));
+                    } catch (e) {
+                        console.error("Firestore deleteDoc error:", e);
+                    }
+                }
+
+                closeModal('modalConfirmDelete');
+                renderGuruDashboard();
+                showToast(`Data ${rec.nama} berhasil dihapus.`, "success");
+            };
+
+            document.getElementById('modalConfirmDelete').classList.remove('hidden');
+            document.getElementById('modalConfirmDelete').classList.add('flex');
+        }
+
+        // Reset Semua Data
+        function openResetAllModal() {
+            const total = Object.keys(allRecordsMap).length;
+            if (total === 0) {
+                showToast("Belum ada data untuk dihapus.", "error");
+                return;
+            }
+
+            document.getElementById('deleteModalTitle').textContent = 'Reset Semua Data Siswa?';
+            document.getElementById('deleteModalDesc').innerHTML = `Tindakan ini akan menghapus seluruh <strong>${total} data refleksi siswa</strong> yang tersimpan di sistem & Firestore. Pastikan Anda sudah mengunduh file Excel sebelum melakukan reset.`;
+            document.getElementById('btnConfirmDeleteExec').onclick = async () => {
+                const ids = Object.keys(allRecordsMap);
+                allRecordsMap = {};
+                saveToLocalStorage();
+                try {
+                    localStorage.removeItem(LOCAL_STORAGE_LOCK_KEY);
+                } catch (e) {}
+
+                if (window.firestoreDB) {
+                    const { db, doc, deleteDoc } = window.firestoreDB;
+                    for (const id of ids) {
+                        try {
+                            await deleteDoc(doc(db, COLLECTION_NAME, id));
+                        } catch (e) {}
+                    }
+                }
+
+                closeModal('modalConfirmDelete');
+                renderGuruDashboard();
+                showToast("Seluruh data siswa berhasil direset.", "success");
+            };
+
+            document.getElementById('modalConfirmDelete').classList.remove('hidden');
+            document.getElementById('modalConfirmDelete').classList.add('flex');
+        }
+
+        // ==========================================
+        // 8. EKSPOR EXCEL (.XLSX) DENGAN SHEETJS
+        // ==========================================
+        function exportToExcelXLSX() {
+            const filtered = getFilteredSortedRecords();
+            if (filtered.length === 0) {
+                showToast("Tidak ada data siswa untuk diekspor ke Excel.", "error");
+                return;
+            }
+
+            if (typeof XLSX === 'undefined') {
+                showToast("Library Excel sedang dimuat, coba sesaat lagi.", "error");
+                return;
+            }
+
+            const kelasFilter = document.getElementById('guruFilterKelas')?.value || 'ALL';
+            const rows = filtered.map((item, idx) => ({
+                "No": idx + 1,
+                "Nama Siswa": item.nama,
+                "Kelas": item.kelas,
+                "Hasil Penilaian": item.analysis.narasi
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(rows);
+            worksheet['!cols'] = [
+                { wch: 6 },
+                { wch: 28 },
+                { wch: 14 },
+                { wch: 110 }
+            ];
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Hasil Penilaian");
+
+            const suffix = kelasFilter === 'ALL' ? 'Semua_Kelas' : kelasFilter.replace(/\s+/g, '_');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(workbook, `Hasil_Penilaian_Refleksi_${suffix}_${dateStr}.xlsx`);
+
+            showToast(`Berhasil mengunduh Excel (${filtered.length} siswa)!`, "success");
+        }
+
+        // ==========================================
+        // 9. SIMULASI DATA SISWA UNTUK UJI SKALA BESAR
+        // ==========================================
+        async function generateSimulationData(count = 1) {
+            const firstNames = [
+                "Muhammad Arizal", "Siti Nurhaliza", "Ahmad Fauzan", "Nabila Putri", "Rizky Aditya",
+                "Aisyah Rahma", "Dimas Pratama", "Anisa Fitriani", "Fajar Nugroho", "Zahra Amalia",
+                "Bagus Setiawan", "Dewi Kartika", "Ilham Maulana", "Putri Maharani", "Galih Saputra",
+                "Rina Wulandari", "Hendra Wijaya", "Melati Kusuma", "Yoga Permana", "Intan Permatasari",
+                "Arif Hidayat", "Nadia Salsabila", "Bayu Krisna", "Laila Rahmawati", "Dedi Kurniawan",
+                "Fitri Handayani", "Reza Pahlevi", "Salma Khairunnisa", "Taufik Hidayat", "Vina Oktaviani"
+            ];
+
+            const now = new Date();
+            const formattedTs = now.toLocaleDateString('id-ID', {
+                day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+            }) + ' WIB';
+
+            for (let i = 0; i < count; i++) {
+                const randBase = firstNames[Math.floor(Math.random() * firstNames.length)];
+                const uniqueSuffix = Object.keys(allRecordsMap).length + i + 1;
+                const nama = count === 1 && !allRecordsMap[createStudentKey("Muhammad Arizal", "X TJKT 1")]
+                    ? "Muhammad Arizal"
+                    : `${randBase} ${uniqueSuffix}`;
+                const kelas = count === 1 && nama === "Muhammad Arizal"
+                    ? "X TJKT 1"
+                    : CLASS_LIST[Math.floor(Math.random() * CLASS_LIST.length)];
+
+                const isImanDominant = (i + uniqueSuffix) % 2 === 0;
+                const docId = createStudentKey(nama, kelas);
+
+                const payload = {
+                    nama,
+                    kelas,
+                    q3: isImanDominant ? 3 : 5,
+                    q4: "Materi jaringan dasar dan pemrograman logika cukup menantang karena membutuhkan ketelitian tinggi.",
+                    q5: isImanDominant
+                        ? ["Berdiskusi atau belajar bersama teman"]
+                        : ["Bertanya langsung kepada guru saat/di luar jam pelajaran", "Mencari sumber belajar tambahan (video, buku, artikel, latihan soal)", "Membuat catatan ringkas atau jadwal belajar mandiri"],
+                    q6: isImanDominant
+                        ? "Saya mencoba mengerjakan tugas kelompok bersama teman agar lebih paham."
+                        : "Saya membuat jadwal belajar mandiri setiap malam dan mencatat poin penting sehingga mampu menyelesaikan tugas tepat waktu secara bertanggung jawab.",
+                    q7: "Materi ini sangat bermanfaat untuk melatih pemecahan masalah dalam kehidupan sehari-hari.",
+                    q8: isImanDominant ? 3 : 5,
+                    q9: ["Penggunaan gawai/media sosial/game yang berlebihan", "Manajemen waktu antara belajar, istirahat, dan kegiatan lain"],
+                    q10: isImanDominant
+                        ? "Pernah terlambat mengumpulkan tugas karena kurang mengatur waktu, lalu segera meminta maaf dan menyelesaikannya."
+                        : "Pernah hampir terlambat mengumpulkan proyek, namun langsung fokus mengatur target harian dan menyelesaikannya dengan penuh tanggung jawab.",
+                    q11: "1. Membatasi waktu bermain gawai. 2. Membuat daftar target belajar harian secara konsisten.",
+                    q12: isImanDominant ? 5 : 3,
+                    q13: isImanDominant
+                        ? ["Kejujuran saat mengerjakan tugas dan ujian", "Menghormati guru, staf sekolah, dan orang yang lebih tua", "Peduli dan ringan tangan membantu teman yang kesulitan"]
+                        : ["Menghormati guru, staf sekolah, dan orang yang lebih tua"],
+                    q14: isImanDominant
+                        ? "Pembiasaan sholat berjamaah, doa pagi, dan tadarus melatih saya untuk selalu bersyukur, sabar, ikhlas, dan jujur saat ujian."
+                        : "Nilai kejujuran mengingatkan saya untuk tidak menyontek meskipun tugas terasa sulit.",
+                    q15: isImanDominant
+                        ? "Saya sangat bersyukur atas kesehatan dan ilmu di semester ini, serta ingin semakin rajin mengaji dan membantu sesama."
+                        : "Saya bersyukur bisa menyelesaikan semester gasal dan ingin lebih konsisten menjaga sholat lima waktu.",
+                    manualOverride: null,
+                    submittedAt: now.toISOString(),
+                    submittedAtFormatted: formattedTs
+                };
+
+                allRecordsMap[docId] = { id: docId, ...payload };
+
+                if (window.firestoreDB) {
+                    try {
+                        const { db, doc, setDoc } = window.firestoreDB;
+                        await setDoc(doc(db, COLLECTION_NAME, docId), payload);
+                    } catch (e) {}
+                }
+            }
+
+            saveToLocalStorage();
+            renderGuruDashboard();
+            showToast(`${count} data simulasi siswa berhasil ditambahkan!`, "success");
+        }
+
+        // ==========================================
+        // 10. UTILITAS MODAL, TOAST & SANITASI HTML
+        // ==========================================
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        let toastTimeout = null;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toastNotification');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+
+            msg.textContent = message;
+            if (type === 'error') {
+                icon.className = 'fa-solid fa-circle-exclamation text-rose-400';
+            } else {
+                icon.className = 'fa-solid fa-circle-check text-emerald-400';
+            }
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Inisialisasi Saat Halaman Dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromLocalStorage();
+            renderFormControls();
+            if (window.firestoreDB) {
+                connectFirestoreRealtime();
+            }
+        });
+    </script>
+</body>
+</html>
